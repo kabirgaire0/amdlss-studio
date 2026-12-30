@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>FrameLift · Media Upscaler</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/studio.js"></script>
+</head>
+<body>
+  <header>
+    <nav class="wrap">
+      <div class="brand"><img src="/mark.svg" alt="">FrameLift</div>
+      <span class="tagline">Media Upscaler</span>
+      <div class="grow"></div>
+      <button class="plain local" id="local"><i class="dot"></i> Local processing</button>
+      <button class="plain" id="history"><i data-icon="clock"></i>History<span id="count" hidden></span></button>
+      <button class="plain icon" id="help" aria-label="Help and keyboard shortcuts" title="Help"><i data-icon="help"></i></button>
+    </nav>
+  </header>
+  <main class="wrap">
+    <section class="work" aria-label="Media workspace">
+      <div class="filebar">
+        <div class="filetype"><i data-icon="image" id="fileIcon"></i></div>
+        <div class="info">
+          <div><h1 id="name">Alpine Drive.png</h1><span id="sample">Sample</span></div>
+          <span id="meta">Loading file…</span>
+        </div>
+        <button id="openLocal" class="secondary"><i data-icon="folder"></i>Open local</button>
+        <button id="upload" class="secondary icon" aria-label="Browser upload" title="Browser upload"><i data-icon="upload"></i></button>
+        <input id="picker" type="file" accept=".png,.jpg,.jpeg,.webp,.bmp,.mp4,.m4v,.webm,.mov,.mkv,.avi" hidden>
+      </div>
+      <div class="viewer" id="viewer">
+        <div id="stage" data-mode="split">
+          <div id="picture">
+            <img alt="Original frame" id="before" draggable="false">
+            <div id="crop"><img alt="Processed frame" id="after" draggable="false"></div>
+          </div>
+          <video id="player" controls playsinline hidden></video>
+          <span class="badge left">Original</span><span class="badge right" id="viewLabel">Preview</span>
+          <div class="line" id="line">
+            <button id="handle" role="slider" aria-label="Compare original with processed frame" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+              <i data-icon="splitArrows"></i>
+            </button>
+          </div>
+          <span id="previewWait" hidden><i class="spinner"></i>Updating preview</span>
+        </div>
+        <div class="toolbar">
+          <div class="segmented" id="modes" role="group" aria-label="Viewer mode">
+            <button data-mode="before" title="Original (1)" aria-label="Original"><i data-icon="photo"></i></button>
+            <button data-mode="split" title="Compare (2)" aria-label="Compare" aria-pressed="true"><i data-icon="split"></i><span>Compare</span></button>
+            <button data-mode="after" title="Processed (3)" aria-label="Processed"><i data-icon="sparkles"></i></button>
+          </div>
+          <button id="watch" hidden><i data-icon="play"></i> Play</button>
+          <div class="grow"></div>
+          <button id="less" class="plain icon" title="Zoom out" aria-label="Zoom out"><i data-icon="minus"></i></button>
+          <button id="zoom" class="plain" title="Reset zoom">100%</button>
+          <button id="more" class="plain icon" title="Zoom in" aria-label="Zoom in"><i data-icon="plus"></i></button>
+          <span class="rule"></span>
+          <button id="expand" class="plain icon" title="Fullscreen (F)" aria-label="Fullscreen"><i data-icon="expand"></i></button>
+        </div>
+      </div>
+      <div class="previewTools">
+        <label class="switch"><input type="checkbox" id="autoPreview" checked>Auto preview</label>
+        <label class="switch" id="diffRow"><input type="checkbox" id="difference">Show changes</label>
+        <div class="grow"></div>
+        <button id="update" class="plain"><i data-icon="reset"></i>Refresh preview</button>
+      </div>
+      <section class="looks" id="looks" hidden>
+        <div class="row"><h3>Neural presets</h3><button id="manage" class="plain"><i data-icon="folder"></i>My presets</button></div>
+        <div id="presets"></div>
+        <p id="presetInfo" class="note"></p>
+      </section>
+      <div class="hint"><i data-icon="drop"></i>Drop or paste to upload <span>· Use Open local for large files</span></div>
+    </section>
+    <aside>
+      <div class="row heading">
+        <h2><i data-icon="settings"></i> Settings</h2>
+        <button class="plain" id="reset" title="Restore defaults"><i data-icon="reset"></i> Reset</button>
+      </div>
+      <fieldset id="controls" disabled>
+        <div class="group engineGroup">
+          <div class="row">
+            <label for="engine">Engine</label>
+            <button class="plain setup" id="setup">DLSS 5 setup<i data-icon="arrow"></i></button>
+          </div>
+          <div class="select"><i data-icon="cpu"></i>
+            <select id="engine">
+              <option value="lanczos">Lanczos + CAS</option>
+              <option value="nr">DLSS 5 NR · AMD</option>
+              <option value="amf">AMD Video SR 1.1</option>
+            </select><i data-icon="down"></i>
+          </div>
+          <p id="nrNote" hidden></p>
+        </div>
+        <div id="panels" class="segmented" role="group" aria-label="Settings section">
+          <button data-panel="neural">Neural</button>
+          <button data-panel="stack">Passes</button>
+          <button data-panel="finish">Finish</button>
+          <button data-panel="output">Output</button>
+        </div>
+        <div id="sections">
+        <section id="neural" hidden>
+          <div class="group">
+            <label for="model">Network</label>
+            <div class="select"><select id="model"><option value="small">Small FP8</option><option value="silver">Silver Aardwold</option></select><i data-icon="down"></i></div>
+          </div>
+          <div class="group">
+            <label>Style</label>
+            <div id="styleChoice" class="segmented" role="group" aria-label="Rendering style">
+              <button data-style="0">Standard</button><button data-style="1">Natural</button><button data-style="2">Cinematic</button>
+            </div>
+          </div>
+          <div class="passBox">
+            <div class="row"><label for="passes">Neural passes</label>
+              <div class="stepper"><button id="passLess" aria-label="Remove a pass">−</button><input type="number" id="passes" min="1" max="30" value="1"><button id="passMore" aria-label="Add a pass">+</button></div>
+            </div>
+            <input type="range" id="passSlider" min="1" max="30" value="1" aria-label="Number of neural passes">
+            <div class="row"><span id="passHint"></span><button class="plain" id="editStack">Edit passes <i data-icon="arrow"></i></button></div>
+          </div>
+          <div id="network"></div>
+          <details open><summary>Skin &amp; style</summary><div id="styleOptions"></div></details>
+          <details id="videoGroup" hidden><summary>Video &amp; motion</summary>
+            <p class="note">Pass 1 can estimate motion between frames. Later passes process its output independently. Export a clip to see motion.</p>
+            <div id="motion"></div>
+          </details>
+        </section>
+        <section id="stack" hidden>
+          <div class="row blockTitle"><h3 id="stackCount"></h3><button id="backPass" class="plain">Change count</button></div>
+          <p class="note">Each pass takes the previous result as input. Override individual passes or let them follow the base settings.</p>
+          <div id="repeat"></div>
+          <div class="row blockTitle"><h3>Pass editor</h3><button id="clearOverrides" class="plain">Clear overrides</button></div>
+          <div id="passList" aria-label="Choose pass"></div>
+          <div class="row"><h3 id="passTitle"></h3><label class="switch" id="customRow"><input type="checkbox" id="custom">Override</label></div>
+          <p id="passDescription" class="note"></p>
+          <fieldset id="overrideControls">
+            <div class="select"><select id="overrideStyle" aria-label="Pass style"><option value="0">Standard</option><option value="1">Natural</option><option value="2">Cinematic</option></select><i data-icon="down"></i></div>
+            <div id="perPass"></div>
+          </fieldset>
+        </section>
+        <section id="finish" hidden>
+          <div id="blendGroup"><h3 class="blockTitle">Neural blend</h3><div id="blend"></div>
+            <p class="note">Mix the entire stack with the input before final adjustments.</p></div>
+          <h3 class="blockTitle">Detail &amp; color</h3>
+          <div id="basic"></div>
+        </section>
+        <section id="output" hidden>
+          <div id="clipRange" hidden>
+            <div class="row blockTitle"><h3>Video range</h3><button id="fullClip" class="plain">Full video</button></div>
+            <div class="row trim">
+              <label>Start (s)<input type="number" min="0" step="0.01" id="start" value="0"></label>
+              <label>Length (s)<input type="number" min="0" step="0.01" id="length" value="0"></label>
+              <button id="testClip" class="secondary">Try 5s</button>
+            </div>
+            <p class="note" id="clipNote"></p>
+          </div>
+          <div id="workGroup"><h3 class="blockTitle">Model resolution</h3>
+            <div id="workingControls"></div>
+            <p class="note" id="workSize"></p>
+          </div>
+          <div class="group" id="filterRow"><label for="filter">Resize filter</label>
+            <div class="select"><select id="filter"><option value="lanczos">Lanczos</option><option value="spline">Spline</option><option value="bicubic">Bicubic</option><option value="bilinear">Bilinear</option><option value="neighbor">Nearest neighbor</option></select><i data-icon="down"></i></div>
+          </div>
+          <div class="group output">
+            <label for="format">Output format</label>
+            <div class="select"><i data-icon="file"></i><select id="format"><option value="png">PNG</option></select><i data-icon="down"></i></div>
+            <div id="qualityRow" hidden></div>
+            <div id="audioRow"></div>
+          </div>
+          <div class="toggleRow"><label class="switch">Save automatically to exports<input type="checkbox" id="autoSave"></label></div>
+          <p class="note">Full resolution files are rendered on this computer. Save directly to the exports folder or download from the browser.</p>
+        </section>
+        </div>
+      </fieldset>
+      <div class="result">
+        <div class="group">
+          <div class="row"><label>Output scale</label><button id="outputLink" class="plain">PNG</button></div>
+          <div id="scales" class="segmented" role="group" aria-label="Scale factor">
+            <button data-scale="1">1×</button><button data-scale="2" aria-pressed="true">2×</button>
+            <button data-scale="3">3×</button><button data-scale="4">4×</button><button data-scale="5">5×</button>
+          </div>
+        </div>
+        <div class="row size"><span>Output resolution</span><strong id="size">—</strong></div>
+        <p id="error" role="alert" hidden></p>
+        <div id="progress" hidden>
+          <div class="row"><span id="status" role="status">Processing…</span><button id="cancel" class="plain">Cancel</button></div>
+          <progress max="100"></progress>
+        </div>
+        <button id="run" class="primary" disabled><i data-icon="sparkles"></i><span>Upscale image</span></button>
+        <a class="primary" id="save" hidden download><i data-icon="download"></i> <span>Download</span></a>
+        <button class="secondary" id="saveLocal" hidden><i data-icon="folder"></i>Save to exports folder</button>
+        <span id="saved" hidden></span>
+      </div>
+    </aside>
+  </main>
+  <div id="drop" hidden><i data-icon="upload"></i>Drop to open in FrameLift</div>
+  <dialog id="dialog">
+    <div class="row heading"><h2 id="dialogTitle"></h2><button class="plain icon" id="close" aria-label="Close"><i data-icon="x"></i></button></div>
+    <div id="contents"></div>
+  </dialog>
+  <template id="localPicker">
+    <p id="localIntro">Choose a file on this computer. FrameLift reads it directly from disk without uploading a copy.</p>
+    <section id="mountPicker" hidden>
+      <div class="row"><button class="plain" id="upFolder">↑ Up</button><strong id="folderName"></strong></div>
+      <div id="inputEntries" aria-live="polite"></div>
+      <div class="row"><button class="plain" id="prevFolder">Previous</button><button class="plain" id="nextFolder">Next</button></div>
+    </section>
+    <button id="browse" class="primary">Browse this computer</button>
+    <label id="diskLabel" for="diskPath">Or paste a full file path</label>
+    <form id="diskForm"><input type="text" id="diskPath" placeholder="D:\Videos\clip.mp4" autocomplete="off" spellcheck="false" required><button class="secondary">Open</button></form>
+    <p class="note">Keep the original in place until rendering finishes. Only a small preview goes to the browser.</p>
+    <p id="fileError" role="alert" hidden></p>
+  </template>
+  <template id="guide">
+    <p>Use Open local, choose a scale and drag the divider to compare. The preview uses a smaller copy of the first frame in the selected range. For video, use Output to set a start time and render a short test before processing the full file.</p>
+    <h3>Supported files</h3>
+    <p>Use Open local for direct reading, or drop a PNG, JPG, WebP, BMP, MP4, M4V, MOV, AVI, MKV or WebM file to upload. Video exports can include the first audio track. Use PNG to preserve transparency.</p>
+    <h3>Neural rendering</h3>
+    <p>Try Relight for stronger lighting or Extreme for repeated stylization. The Passes tab controls each run separately. More passes can exaggerate colors or distort faces. Use Finish to blend the result back. Double-click a slider to reset it. Show changes displays a 4× difference preview centered on gray. Downloads always use the normal image.</p>
+    <h3>Keyboard shortcuts</h3>
+    <p><kbd>1</kbd> Original &nbsp; <kbd>2</kbd> Compare &nbsp; <kbd>3</kbd> Processed<br>
+      <kbd>F</kbd> Fullscreen &nbsp; <kbd>+</kbd> <kbd>−</kbd> Zoom &nbsp; <kbd>0</kbd> Fit<br>
+      Drag to pan while zoomed. Focus the divider and use the arrow keys to move it.</p>
+    <h3>Local session</h3>
+    <p>Files stay on this computer. History holds the last 12 exports until the server stops. Use Output to turn on automatic saving to the exports folder. You can close the tab during a render. Leave the server running and reopen the studio to check progress.</p>
+  </template>
+  <template id="engineInfo">
+    <p id="availability"></p>
+    <h3>DLSS 5 neural rendering</h3>
+    <p>FrameLift connects to <a href="https://github.com/TheAutomatic/DLSSNR-AMD" target="_blank" rel="noopener">DLSSNR-AMD</a>, the neural renderer used by <a href="https://github.com/TheAutomatic/dlss-5-amd-project" target="_blank" rel="noopener">RedOtter</a>. It needs a compatible Radeon GPU, Vulkan and your own supported <code>nvngx_dlssnr.dll</code>.</p>
+    <p>For setup, run this in the project folder and follow the instructions in the README.</p>
+    <pre>python scripts/setup_nr.py</pre>
+    <p>Reload this page after verification. Model files stay on this PC. No changes are made to your game folders.</p>
+    <h3>AMD Video SR 1.1</h3>
+    <p id="amfAbout">This GPU mode uses AMD's AMF super resolution filter on each image or video frame. The sharpness slider controls the filter directly.</p>
+    <h3>Lanczos + CAS</h3>
+    <p>FFmpeg resizes the frame and applies contrast-adaptive sharpening. This mode works without neural rendering. The scale buttons always change image dimensions, never frame rate.</p>
+  </template>
+</body>
+</html>

@@ -1,0 +1,15 @@
+**
+!Dockerfile
+!server.py
+!media.py
+!radeon.py
+!public/
+public/**
+!public/index.html
+!public/style.css
+!public/studio.js
+!public/mark.svg
+!public/alpine.png
+!test/
+test/**
+!test/test_studio.py

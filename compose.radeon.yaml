@@ -1,0 +1,9 @@
+# Optional Windows helper. Only scratch data is shared with the native worker.
+services:
+  framelift:
+    environment:
+      FRAMELIFT_RADEON: "1"
+    volumes:
+      - type: bind
+        source: ./.local/docker-radeon
+        target: /app/.local

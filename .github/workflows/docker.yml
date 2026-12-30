@@ -1,0 +1,36 @@
+name: Docker
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  container:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check both Compose configurations
+        run: |
+          docker compose config --quiet
+          docker compose -f compose.yaml -f compose.radeon.yaml config --quiet
+      - name: Run CPU tests in the image
+        run: docker build --target test .
+      - name: Start the service and render through the published port
+        env:
+          FRAMELIFT_INPUTS: ./public
+        run: |
+          export FRAMELIFT_UID="$(id -u)" FRAMELIFT_GID="$(id -g)"
+          docker compose up -d --build --wait --wait-timeout 120
+          python3 test/docker_smoke.py
+          docker compose down
+          test -s "$(find exports -name '*.jpg' -print -quit)"
+      - name: Show logs and stop containers on failure
+        if: failure()
+        run: |
+          docker compose logs
+          docker compose down

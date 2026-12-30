@@ -1,0 +1,21 @@
+services:
+  framelift:
+    build: .
+    init: true
+    user: "${FRAMELIFT_UID:-1000}:${FRAMELIFT_GID:-1000}"
+    environment:
+      FRAMELIFT_PORT: "${FRAMELIFT_PORT:-8766}"
+    ports:
+      - "127.0.0.1:${FRAMELIFT_PORT:-8766}:${FRAMELIFT_PORT:-8766}"
+    volumes:
+      - type: bind
+        source: ${FRAMELIFT_INPUTS:-./inputs}
+        target: /inputs
+        read_only: true
+      - type: bind
+        source: ${FRAMELIFT_EXPORTS:-./exports}
+        target: /app/exports
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
