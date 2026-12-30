@@ -15,7 +15,7 @@ DIST = ROOT / "dist"
 FILES = (
     ".dockerignore", ".env.example", "Dockerfile", "compose.yaml", "compose.radeon.yaml",
     ".github/workflows/docker.yml", "inputs/.gitkeep", "exports/.gitkeep", "radeon.py", "test/docker_smoke.py",
-    ".gitignore", "README.md", "Start FrameLift.cmd", "Setup DLSSNR.cmd", "Publish to GitHub.cmd",
+    ".gitignore", "README.md", "docs/framelift.png", "Start FrameLift.cmd", "Setup DLSSNR.cmd", "Publish to GitHub.cmd",
     "media.py", "server.py", "native/worker.cpp", "scripts/setup_nr.py", "scripts/publish.py",
     "public/index.html", "public/studio.js", "public/style.css", "public/mark.svg", "public/alpine.png",
     "test/interface.cjs", "test/test_studio.py", "test/vulkan_smoke.py",

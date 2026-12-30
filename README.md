@@ -2,6 +2,10 @@
 
 A local web app for enhancing stills and videos at 1× to 5×. Open a file on disk, compare the preview with the original and render on your own GPU or CPU. The browser controls a local Python service.
 
+![FrameLift showing the original Alpine Drive image on the left and the Cinematic preview on the right, with neural controls and 2× output selected](docs/framelift.png)
+
+*The Cinematic preset applies two neural passes using the optional Windows Radeon renderer.*
+
 ## Docker on macOS, Windows and Linux
 
 Use [Docker Desktop](https://docs.docker.com/desktop/) on Mac or Windows with Linux containers, or [Docker Engine with the Compose plugin](https://docs.docker.com/compose/install/linux/) on Linux. Start Docker, open a terminal in this project and run
